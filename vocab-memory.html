@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>英语生词本 · 记忆宝</title>
+<style>
+  :root {
+    --primary: #6C63FF;
+    --primary-light: #EEF0FF;
+    --secondary: #FF6584;
+    --accent: #43C6AC;
+    --bg: #F7F8FF;
+    --card: #FFFFFF;
+    --text: #2D2D44;
+    --subtext: #888;
+    --border: #E8E8F0;
+    --shadow: 0 4px 20px rgba(108,99,255,0.10);
+    --radius: 18px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 90px;
+  }
+
+  /* ========== 顶部栏 ========== */
+  .topbar {
+    background: var(--primary);
+    color: #fff;
+    padding: 20px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(108,99,255,0.2);
+  }
+  .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .topbar .stats { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  .topbar-right { display: flex; gap: 10px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    border-radius: 50%;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.35); }
+
+  /* ========== 标签页 ========== */
+  .tabs {
+    display: flex;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 78px;
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--subtext);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* ========== 页面内容 ========== */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* ========== 添加生词表单 ========== */
+  .add-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .add-card h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; color: var(--primary); }
+  .form-row { margin-bottom: 12px; }
+  .form-row label {
+    font-size: 12px;
+    color: var(--subtext);
+    margin-bottom: 5px;
+    display: block;
+    font-weight: 500;
+  }
+  .form-row input, .form-row textarea, .form-row select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border 0.2s;
+    font-family: inherit;
+  }
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus {
+    border-color: var(--primary);
+    background: #fff;
+  }
+  .form-row textarea { resize: none; height: 70px; }
+  .form-row .hint { font-size: 11px; color: #aaa; margin-top: 3px; }
+
+  /* 记忆标签选择 */
+  .memory-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .memory-tag {
+    padding: 5px 12px;
+    border-radius: 30px;
+    font-size: 12px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--subtext);
+  }
+  .memory-tag.selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 1px;
+  }
+  .btn-primary:active { opacity: 0.85; transform: scale(0.98); }
+
+  /* ========== 生词卡片列表 ========== */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-btn {
+    white-space: nowrap;
+    padding: 7px 14px;
+    border-radius: 30px;
+    font-size: 13px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    background: var(--card);
+    color: var(--subtext);
+    transition: all 0.2s;
+  }
+  .filter-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .search-box input {
+    border: none;
+    outline: none;
+    flex: 1;
+    font-size: 15px;
+    background: transparent;
+    color: var(--text);
+  }
+  .search-box .search-icon { color: var(--subtext); font-size: 16px; }
+
+  .word-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.2s;
+    border-left: 4px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+  .word-card.due { border-left-color: var(--secondary); }
+  .word-card.mastered { border-left-color: var(--accent); opacity: 0.7; }
+  .word-card:active { transform: scale(0.98); box-shadow: 0 2px 8px rgba(108,99,255,0.08); }
+
+  .word-card .word-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .word-card .word { font-size: 20px; font-weight: 700; color: var(--text); }
+  .word-card .phonetic { font-size: 13px; color: var(--subtext); margin-top: 2px; }
+  .word-card .word-badges { display: flex; gap: 5px; flex-direction: column; align-items: flex-end; }
+  .badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 30px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-level-1 { background: #FFE0E6; color: #E0334C; }
+  .badge-level-2 { background: #FFF0D6; color: #D4800A; }
+  .badge-level-3 { background: #E6F0FF; color: #2563EB; }
+  .badge-level-4 { background: #E6FAF5; color: #059669; }
+  .badge-level-5 { background: #F0E6FF; color: #7C3AED; }
+  .badge-due { background: #FFE0E6; color: #E0334C; }
+  .badge-ok { background: #E6FAF5; color: #059669; }
+
+  .word-card .meaning {
+    font-size: 14px;
+    color: var(--subtext);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .word-card .memory-tip {
+    font-size: 13px;
+    color: #7C5CBF;
+    margin-top: 8px;
+    background: #F5F0FF;
+    border-radius: 8px;
+    padding: 6px 10px;
+    line-height: 1.5;
+    display: none;
+  }
+  .word-card.expanded .memory-tip { display: block; }
+  .word-card .word-detail {
+    display: none;
+    margin-top: 10px;
+  }
+  .word-card.expanded .word-detail { display: block; }
+  .word-card .example {
+    font-size: 13px;
+    color: var(--subtext);
+    font-style: italic;
+    line-height: 1.5;
+    border-left: 3px solid var(--primary-light);
+    padding-left: 10px;
+    margin-top: 6px;
+  }
+  .review-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .review-btn {
+    flex: 1;
+    padding: 9px 0;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.5px;
+  }
+  .review-btn:active { opacity: 0.8; transform: scale(0.97); }
+  .btn-forgot { background: #FFE0E6; color: #E0334C; }
+  .btn-hard { background: #FFF0D6; color: #D4800A; }
+  .btn-good { background: #E6FAF5; color: #059669; }
+
+  .word-card .review-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 11px;
+    color: #bbb;
+  }
+
+  .word-card .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    justify-content: flex-end;
+  }
+  .action-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    color: var(--subtext);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .action-btn.del { border-color: #FFD0D8; color: var(--secondary); }
+
+  /* ========== 闪卡复习 ========== */
+  .flashcard-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: calc(100vh - 200px);
+  }
+  .flashcard-info {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .flashcard-info .progress-label { font-size: 13px; color: var(--subtext); }
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 10px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 10px;
+    transition: width 0.4s;
+  }
+
+  .flashcard {
+    width: 100%;
+    min-height: 260px;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 8px 32px rgba(108,99,255,0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.35s cubic-bezier(.4,2,.6,1), box-shadow 0.2s;
+    user-select: none;
+  }
+  .flashcard:active { transform: scale(0.97); }
+  .flashcard .fc-word {
+    font-size: 34px;
+    font-weight: 800;
+    color: var(--primary);
+    text-align: center;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .flashcard .fc-phonetic {
+    font-size: 16px;
+    color: var(--subtext);
+    margin-bottom: 14px;
+  }
+  .flashcard .fc-hint {
+    font-size: 13px;
+    color: #bbb;
+    margin-top: 10px;
+  }
+  .flashcard .fc-back { display: none; text-align: center; }
+  .flashcard.flipped .fc-front { display: none; }
+  .flashcard.flipped .fc-back { display: block; }
+  .flashcard .fc-meaning {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .flashcard .fc-memory {
+    font-size: 14px;
+    color: #7C5CBF;
+    background: #F5F0FF;
+    border-radius: 10px;
+    padding: 10px 14px;
+    line-height: 1.6;
+    text-align: left;
+    width: 100%;
+  }
+  .flashcard .fc-example {
+    font-size: 13px;
+    color: var(--subtext);
+    margin-top: 10px;
+    font-style: italic;
+    line-height: 1.5;
+    text-align: left;
+    width: 100%;
+    border-left: 3px solid var(--primary-light);
+    padding-left: 10px;
+  }
+  .fc-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 20px;
+  }
+  .fc-btn {
+    flex: 1;
+    padding: 14px 0;
+    border: none;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .fc-btn:active { opacity: 0.8; transform: scale(0.97); }
+  .fc-btn-forgot { background: #FFE0E6; color: #E0334C; }
+  .fc-btn-good { background: #E6FAF5; color: #059669; }
+  .fc-btn-flip { 
+    background: var(--primary-light); color: var(--primary);
+    width: 100%;
+    flex: none;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-top: 0;
+  }
+
+  .fc-empty {
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .fc-empty .empty-icon { font-size: 56px; margin-bottom: 16px; }
+  .fc-empty h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
+  .fc-empty p { font-size: 14px; color: var(--subtext); line-height: 1.6; }
+
+  /* ========== 统计页 ========== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .stat-card .stat-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .stat-card .stat-label { font-size: 12px; color: var(--subtext); margin-top: 4px; }
+
+  .ebbinghaus-section {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .ebbinghaus-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: var(--primary); }
+  .eb-curve { width: 100%; margin-bottom: 14px; }
+
+  .memory-method-tips {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .memory-method-tips h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: var(--primary); }
+  .tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tip-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .tip-icon { font-size: 24px; flex-shrink: 0; }
+  .tip-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .tip-content p { font-size: 12px; color: var(--subtext); line-height: 1.5; }
+
+  /* ========== 底部导航 ========== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 12px;
+    z-index: 200;
+    box-shadow: 0 -4px 16px rgba(108,99,255,0.06);
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--subtext);
+    transition: color 0.2s;
+    padding: 6px 0;
+  }
+  .nav-item.active { color: var(--primary); }
+  .nav-item .nav-icon { font-size: 22px; }
+  .nav-item .nav-label { font-size: 11px; font-weight: 500; }
+
+  /* ========== 通知提示 ========== */
+  .toast {
+    position: fixed;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(44,44,68,0.92);
+    color: #fff;
+    padding: 11px 22px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ========== 空状态 ========== */
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+  }
+  .empty-state .empty-icon { font-size: 52px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; color: var(--subtext); line-height: 1.6; }
+
+  /* ========== 响应动画 ========== */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .word-card { animation: slideUp 0.3s ease both; }
+
+  /* ========== 彩虹色调 ========== */
+  .rainbow-bar {
+    height: 4px;
+    background: linear-gradient(90deg, #6C63FF, #FF6584, #43C6AC, #FFD700);
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<!-- 彩虹条 -->
+<div class="rainbow-bar"></div>
+
+<!-- 顶部栏 -->
+<div class="topbar">
+  <div>
+    <h1>📖 记忆宝词典</h1>
+    <div class="stats" id="topStats">0 个单词 · 0 个待复习</div>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn" onclick="exportData()" title="导出">💾</button>
+    <button class="icon-btn" onclick="importData()" title="导入">📂</button>
+  </div>
+</div>
+
+<!-- 标签页 -->
+<div class="tabs">
+  <div class="tab active" data-tab="add" onclick="switchTab('add')">➕ 添加</div>
+  <div class="tab" data-tab="list" onclick="switchTab('list')">📋 单词本</div>
+  <div class="tab" data-tab="review" onclick="switchTab('review')">🃏 闪卡</div>
+  <div class="tab" data-tab="stats" onclick="switchTab('stats')">📊 统计</div>
+</div>
+
+<!-- Toast 提示 -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== 添加单词 ===== -->
+<div class="page active" id="page-add">
+  <div class="add-card">
+    <h2>✏️ 添加新单词</h2>
+    <div class="form-row">
+      <label>英文单词 *</label>
+      <input type="text" id="inputWord" placeholder="例：ambiguous" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="form-row">
+      <label>音标</label>
+      <input type="text" id="inputPhonetic" placeholder="例：/æmˈbɪɡjuəs/">
+    </div>
+    <div class="form-row">
+      <label>释义 *</label>
+      <input type="text" id="inputMeaning" placeholder="例：adj. 模糊的；含混不清的">
+    </div>
+    <div class="form-row">
+      <label>词性</label>
+      <select id="inputPos">
+        <option value="">不选</option>
+        <option value="n.">n. 名词</option>
+        <option value="v.">v. 动词</option>
+        <option value="adj.">adj. 形容词</option>
+        <option value="adv.">adv. 副词</option>
+        <option value="prep.">prep. 介词</option>
+        <option value="conj.">conj. 连词</option>
+        <option value="phrase">短语</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>例句</label>
+      <textarea id="inputExample" placeholder="例：The contract was ambiguous and open to different interpretations."></textarea>
+    </div>
+    <div class="form-row">
+      <label>🧠 记忆法（联想/词根/谐音/故事）</label>
+      <textarea id="inputMemory" placeholder='例：am(我) + big(大) + u(你) = 我大你，意思模糊；
+词根：ambi-（两边）+ -iguous → 两边都行 → 模糊不清'></textarea>
+      <div class="hint">词根词缀联想、谐音、场景故事等均可</div>
+    </div>
+    <div class="form-row">
+      <label>记忆标签</label>
+      <div class="memory-tags" id="memTagContainer">
+        <div class="memory-tag" data-tag="词根法" onclick="toggleTag(this)">🔤 词根法</div>
+        <div class="memory-tag" data-tag="谐音法" onclick="toggleTag(this)">🔊 谐音法</div>
+        <div class="memory-tag" data-tag="联想法" onclick="toggleTag(this)">💡 联想法</div>
+        <div class="memory-tag" data-tag="故事法" onclick="toggleTag(this)">📖 故事法</div>
+        <div class="memory-tag" data-tag="图像法" onclick="toggleTag(this)">🖼 图像法</div>
+        <div class="memory-tag" data-tag="对比法" onclick="toggleTag(this)">⚖️ 对比法</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>难度</label>
+      <div class="memory-tags" id="diffContainer">
+        <div class="memory-tag selected" data-diff="1" onclick="selectDiff(this)">⭐ 简单</div>
+        <div class="memory-tag" data-diff="2" onclick="selectDiff(this)">⭐⭐ 中等</div>
+        <div class="memory-tag" data-diff="3" onclick="selectDiff(this)">⭐⭐⭐ 较难</div>
+        <div class="memory-tag" data-diff="4" onclick="selectDiff(this)">🔥 困难</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="addWord()">添加单词 ✨</button>
+  </div>
+</div>
+
+<!-- ===== 单词列表 ===== -->
+<div class="page" id="page-list">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="搜索单词..." oninput="renderList()">
+  </div>
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">全部</button>
+    <button class="filter-btn" data-filter="due" onclick="setFilter('due', this)">待复习 🔴</button>
+    <button class="filter-btn" data-filter="new" onclick="setFilter('new', this)">新词 🆕</button>
+    <button class="filter-btn" data-filter="mastered" onclick="setFilter('mastered', this)">已掌握 ✅</button>
+    <button class="filter-btn" data-filter="词根法" onclick="setFilter('词根法', this)">词根法</button>
+    <button class="filter-btn" data-filter="谐音法" onclick="setFilter('谐音法', this)">谐音法</button>
+  </div>
+  <div id="wordList"></div>
+</div>
+
+<!-- ===== 闪卡复习 ===== -->
+<div class="page" id="page-review">
+  <div class="flashcard-area" id="flashcardArea"></div>
+</div>
+
+<!-- ===== 统计 ===== -->
+<div class="page" id="page-stats">
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="ebbinghaus-section">
+    <h3>📈 艾宾浩斯复习曲线</h3>
+    <canvas class="eb-curve" id="ebCanvas" height="160"></canvas>
+    <p style="font-size:12px;color:var(--subtext);text-align:center">蓝色=记忆曲线 · 红点=最佳复习时机</p>
+  </div>
+
+  <div class="memory-method-tips">
+    <h3>🧠 记忆法指南</h3>
+    <div class="tip-item">
+      <span class="tip-icon">🔤</span>
+      <div class="tip-content">
+        <h4>词根词缀法</h4>
+        <p>将单词拆解为词根+前缀+后缀。如 "impossible" = im（不）+ poss（能够）+ ible（能...的）= 不可能的。掌握约200个词根，可推断数千单词含义。</p>
+      </div>
+    </div>
+    <div class="tip-item">
+      <span class="tip-icon">🔊</span>
+      <div class="tip-content">
+        <h4>谐音联想法</h4>
+        <p>利用单词发音与中文的相似性创造联想。如 "ambition（野心）" 谐音"俺必胜" — 有野心的人必须要赢。</p>
+      </div>
+    </div>
+    <div class="tip-item">
+      <span class="tip-icon">📖</span>
+      <div class="tip-content">
+        <h4>故事/场景法</h4>
+        <p>为单词创造一个具体场景或小故事。情节越夸张越容易记住。比如记 "catastrophe（灾难）"，想象"一只猫（cat）穿越（astro）一片火海"。</p>
+      </div>
+    </div>
+    <div class="tip-item">
+      <span class="tip-icon">🖼</span>
+      <div class="tip-content">
+        <h4>图像记忆法</h4>
+        <p>在脑海中把单词转化成一幅生动的图像。形象越鲜明、越奇特，记忆效果越好。结合词义构建清晰画面。</p>
+      </div>
+    </div>
+    <div class="tip-item">
+      <span class="tip-icon">⏰</span>
+      <div class="tip-content">
+        <h4>间隔重复法（艾宾浩斯）</h4>
+        <p>遵循遗忘曲线规律，在最佳时间点复习：学后<b>1天 → 3天 → 7天 → 14天 → 30天</b>。本应用会自动提醒你！</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 底部导航 ===== -->
+<div class="bottom-nav">
+  <div class="nav-item active" data-nav="add" onclick="switchTab('add')">
+    <span class="nav-icon">➕</span>
+    <span class="nav-label">添加</span>
+  </div>
+  <div class="nav-item" data-nav="list" onclick="switchTab('list')">
+    <span class="nav-icon">📋</span>
+    <span class="nav-label">单词本</span>
+  </div>
+  <div class="nav-item" data-nav="review" onclick="switchTab('review')">
+    <span class="nav-icon">🃏</span>
+    <span class="nav-label">闪卡</span>
+  </div>
+  <div class="nav-item" data-nav="stats" onclick="switchTab('stats')">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">统计</span>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script>
+// ============================================================
+// 数据层
+// ============================================================
+const STORAGE_KEY = 'vocabMemoryApp_v2';
+// 艾宾浩斯复习间隔（天数）
+const EB_INTERVALS = [1, 3, 7, 14, 30, 90];
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch(e) { return []; }
+}
+function saveData(arr) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  updateTopStats();
+}
+
+let words = loadData();
+let currentFilter = 'all';
+let currentFCIndex = 0;
+let fcQueue = [];
+let fcFlipped = false;
+let selectedDiff = 1;
+
+// ============================================================
+// 工具函数
+// ============================================================
+function showToast(msg, duration=2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function formatDate(ts) {
+  if (!ts) return '从未';
+  const d = new Date(ts);
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+
+function isDue(word) {
+  if (!word.lastReview) return false;
+  const level = word.level || 0;
+  const interval = EB_INTERVALS[Math.min(level, EB_INTERVALS.length - 1)];
+  const nextTime = word.lastReview + interval * 86400000;
+  return Date.now() >= nextTime;
+}
+
+function isNew(word) {
+  return !word.lastReview;
+}
+
+function isMastered(word) {
+  return (word.level || 0) >= EB_INTERVALS.length - 1 && !isDue(word);
+}
+
+function getNextReviewDate(word) {
+  if (!word.lastReview) return '今天';
+  const level = word.level || 0;
+  const interval = EB_INTERVALS[Math.min(level, EB_INTERVALS.length - 1)];
+  const next = new Date(word.lastReview + interval * 86400000);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.ceil((next - today) / 86400000);
+  if (diff <= 0) return '立即复习';
+  if (diff === 1) return '明天';
+  return `${diff} 天后`;
+}
+
+// ============================================================
+// 标签切换
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${tab}`));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === tab));
+  if (tab === 'list') renderList();
+  if (tab === 'review') startFlashcard();
+  if (tab === 'stats') renderStats();
+}
+
+// ============================================================
+// 记忆标签 & 难度
+// ============================================================
+function toggleTag(el) { el.classList.toggle('selected'); }
+function selectDiff(el) {
+  document.querySelectorAll('#diffContainer .memory-tag').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedDiff = parseInt(el.dataset.diff);
+}
+function getSelectedTags() {
+  return [...document.querySelectorAll('#memTagContainer .memory-tag.selected')].map(t => t.dataset.tag);
+}
+
+// ============================================================
+// 添加单词
+// ============================================================
+function addWord() {
+  const word = document.getElementById('inputWord').value.trim();
+  const meaning = document.getElementById('inputMeaning').value.trim();
+  if (!word || !meaning) { showToast('⚠️ 请填写单词和释义'); return; }
+  const entry = {
+    id: Date.now(),
+    word: word.toLowerCase(),
+    phonetic: document.getElementById('inputPhonetic').value.trim(),
+    meaning: document.getElementById('inputMeaning').value.trim(),
+    pos: document.getElementById('inputPos').value,
+    example: document.getElementById('inputExample').value.trim(),
+    memoryTip: document.getElementById('inputMemory').value.trim(),
+    tags: getSelectedTags(),
+    difficulty: selectedDiff,
+    level: 0,
+    addedAt: Date.now(),
+    lastReview: null,
+    reviewCount: 0
+  };
+  words.unshift(entry);
+  saveData(words);
+  // 清空表单
+  ['inputWord','inputPhonetic','inputMeaning','inputExample','inputMemory'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('inputPos').value='';
+  document.querySelectorAll('#memTagContainer .memory-tag.selected').forEach(t => t.classList.remove('selected'));
+  document.querySelectorAll('#diffContainer .memory-tag').forEach(t => t.classList.remove('selected'));
+  document.querySelector('#diffContainer [data-diff="1"]').classList.add('selected');
+  selectedDiff = 1;
+  showToast('✅ 单词添加成功！');
+}
+
+// ============================================================
+// 单词列表
+// ============================================================
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  renderList();
+}
+
+function renderList() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  let list = words.filter(w => {
+    if (q && !w.word.includes(q) && !w.meaning.toLowerCase().includes(q)) return false;
+    if (currentFilter === 'due') return isDue(w) || isNew(w);
+    if (currentFilter === 'new') return isNew(w);
+    if (currentFilter === 'mastered') return isMastered(w);
+    if (currentFilter !== 'all') return (w.tags||[]).includes(currentFilter);
+    return true;
+  });
+  const container = document.getElementById('wordList');
+  if (list.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>${words.length===0?'还没有单词，快去添加吧！':'没有符合条件的单词'}</p></div>`;
+    return;
+  }
+  container.innerHTML = list.map(w => renderWordCard(w)).join('');
+}
+
+function getLevelBadge(level) {
+  const lv = Math.min((level||0)+1, 5);
+  const labels = ['', '初识', '熟悉', '较熟', '掌握', '精通'];
+  return `<span class="badge badge-level-${lv}">${labels[lv]}</span>`;
+}
+
+function renderWordCard(w) {
+  const due = isDue(w);
+  const mastered = isMastered(w);
+  const tagHtml = (w.tags||[]).map(t=>`<span class="badge" style="background:#EEF0FF;color:#6C63FF">${t}</span>`).join('');
+  return `<div class="word-card${due?' due':''}${mastered?' mastered':''}" id="card-${w.id}" onclick="toggleCard(${w.id})">
+    <div class="word-header">
+      <div>
+        <div class="word">${w.word}</div>
+        ${w.phonetic?`<div class="phonetic">${w.phonetic}</div>`:''}
+      </div>
+      <div class="word-badges">
+        ${getLevelBadge(w.level)}
+        ${due?'<span class="badge badge-due">待复习</span>':''}
+        ${mastered?'<span class="badge badge-ok">已掌握</span>':''}
+      </div>
+    </div>
+    <div class="meaning">${w.pos?`<b>${w.pos}</b> `:''}${w.meaning}</div>
+    ${w.memoryTip?`<div class="memory-tip">💡 ${w.memoryTip}</div>`:''}
+    <div class="word-detail">
+      ${w.example?`<div class="example">"${w.example}"</div>`:''}
+      ${tagHtml?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${tagHtml}</div>`:''}
+      <div class="review-btns">
+        <button class="review-btn btn-forgot" onclick="event.stopPropagation();reviewWord(${w.id},'forgot')">😰 忘了</button>
+        <button class="review-btn btn-hard" onclick="event.stopPropagation();reviewWord(${w.id},'hard')">😅 模糊</button>
+        <button class="review-btn btn-good" onclick="event.stopPropagation();reviewWord(${w.id},'good')">😊 记住了</button>
+      </div>
+      <div class="review-info">
+        <span>复习 ${w.reviewCount||0} 次</span>
+        <span>下次：${getNextReviewDate(w)}</span>
+        <span>加入：${formatDate(w.addedAt)}</span>
+      </div>
+      <div class="card-actions">
+        <button class="action-btn" onclick="event.stopPropagation();editWord(${w.id})">✏️ 编辑</button>
+        <button class="action-btn del" onclick="event.stopPropagation();deleteWord(${w.id})">🗑 删除</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(id) {
+  const card = document.getElementById(`card-${id}`);
+  if (card) card.classList.toggle('expanded');
+}
+
+// ============================================================
+// 复习评分（间隔重复 SM-2 简化版）
+// ============================================================
+function reviewWord(id, result) {
+  const w = words.find(x => x.id === id);
+  if (!w) return;
+  w.lastReview = Date.now();
+  w.reviewCount = (w.reviewCount||0) + 1;
+  if (result === 'good') {
+    w.level = Math.min((w.level||0) + 1, EB_INTERVALS.length - 1);
+    showToast('🎉 太棒了！进入下一阶段');
+  } else if (result === 'hard') {
+    w.level = Math.max((w.level||0) - 0, (w.level||0));
+    showToast('💪 继续加油！保持当前进度');
+  } else {
+    w.level = 0;
+    showToast('😅 没关系，重新开始！');
+  }
+  saveData(words);
+  renderList();
+}
+
+function editWord(id) {
+  const w = words.find(x => x.id === id);
+  if (!w) return;
+  document.getElementById('inputWord').value = w.word;
+  document.getElementById('inputPhonetic').value = w.phonetic||'';
+  document.getElementById('inputMeaning').value = w.meaning;
+  document.getElementById('inputPos').value = w.pos||'';
+  document.getElementById('inputExample').value = w.example||'';
+  document.getElementById('inputMemory').value = w.memoryTip||'';
+  document.querySelectorAll('#memTagContainer .memory-tag').forEach(t => {
+    t.classList.toggle('selected', (w.tags||[]).includes(t.dataset.tag));
+  });
+  document.querySelectorAll('#diffContainer .memory-tag').forEach(t => {
+    t.classList.toggle('selected', parseInt(t.dataset.diff) === (w.difficulty||1));
+  });
+  selectedDiff = w.difficulty||1;
+  words = words.filter(x => x.id !== id);
+  saveData(words);
+  switchTab('add');
+  showToast('📝 已载入编辑，保存后更新');
+}
+
+function deleteWord(id) {
+  if (!confirm('确定删除这个单词？')) return;
+  words = words.filter(x => x.id !== id);
+  saveData(words);
+  renderList();
+  showToast('🗑 已删除');
+}
+
+// ============================================================
+// 闪卡复习
+// ============================================================
+function startFlashcard() {
+  // 优先展示待复习 & 新词
+  fcQueue = words.filter(w => isDue(w) || isNew(w));
+  if (fcQueue.length === 0) fcQueue = [...words]; // 无待复习则全部
+  fcQueue.sort(() => Math.random() - 0.5);
+  currentFCIndex = 0;
+  fcFlipped = false;
+  renderFlashcard();
+}
+
+function renderFlashcard() {
+  const area = document.getElementById('flashcardArea');
+  if (words.length === 0) {
+    area.innerHTML = `<div class="fc-empty"><div class="empty-icon">📚</div><h3>还没有单词</h3><p>先去添加一些生词吧！</p></div>`;
+    return;
+  }
+  if (fcQueue.length === 0 || currentFCIndex >= fcQueue.length) {
+    area.innerHTML = `<div class="fc-empty"><div class="empty-icon">🎊</div><h3>今日复习完成！</h3><p>太棒了！你已经完成了所有待复习单词。<br>明天记得再来哦～</p></div>`;
+    return;
+  }
+  const w = fcQueue[currentFCIndex];
+  const pct = Math.round((currentFCIndex / fcQueue.length) * 100);
+  area.innerHTML = `
+    <div class="flashcard-info">
+      <span class="progress-label">${currentFCIndex + 1} / ${fcQueue.length}</span>
+      <span class="progress-label" style="color:var(--primary);font-weight:600">${pct}%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="flashcard" id="mainFlashcard" onclick="flipCard()">
+      <div class="fc-front">
+        <div class="fc-word">${w.word}</div>
+        ${w.phonetic ? `<div class="fc-phonetic">${w.phonetic}</div>` : ''}
+        <div class="fc-hint">👆 点击翻转查看释义</div>
+      </div>
+      <div class="fc-back">
+        <div class="fc-meaning">${w.pos?`<span style="color:var(--subtext);font-size:14px">${w.pos}</span><br>`:''}${w.meaning}</div>
+        ${w.memoryTip ? `<div class="fc-memory">💡 ${w.memoryTip}</div>` : ''}
+        ${w.example ? `<div class="fc-example">"${w.example}"</div>` : ''}
+      </div>
+    </div>
+    <div id="fcActions" style="width:100%">
+      <button class="fc-btn fc-btn-flip" onclick="flipCard()">👀 翻转看答案</button>
+    </div>
+  `;
+  fcFlipped = false;
+}
+
+function flipCard() {
+  const card = document.getElementById('mainFlashcard');
+  if (!card) return;
+  fcFlipped = !fcFlipped;
+  card.classList.toggle('flipped', fcFlipped);
+  const actions = document.getElementById('fcActions');
+  if (fcFlipped) {
+    actions.innerHTML = `
+      <div class="fc-actions">
+        <button class="fc-btn fc-btn-forgot" onclick="fcReview('forgot')">😰 忘了</button>
+        <button class="fc-btn fc-btn-good" onclick="fcReview('good')">😊 记住了</button>
+      </div>`;
+  } else {
+    actions.innerHTML = `<button class="fc-btn fc-btn-flip" onclick="flipCard()">👀 翻转看答案</button>`;
+  }
+}
+
+function fcReview(result) {
+  const w = fcQueue[currentFCIndex];
+  if (!w) return;
+  reviewWord(w.id, result);
+  currentFCIndex++;
+  fcFlipped = false;
+  renderFlashcard();
+}
+
+// ============================================================
+// 统计
+// ============================================================
+function renderStats() {
+  const total = words.length;
+  const dueCount = words.filter(w => isDue(w) || isNew(w)).length;
+  const masteredCount = words.filter(w => isMastered(w)).length;
+  const reviewedToday = words.filter(w => {
+    if (!w.lastReview) return false;
+    const d = new Date(w.lastReview);
+    const today = new Date();
+    return d.toDateString() === today.toDateString();
+  }).length;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--primary)">${total}</div>
+      <div class="stat-label">📚 总单词数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--secondary)">${dueCount}</div>
+      <div class="stat-label">🔴 待复习</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--accent)">${masteredCount}</div>
+      <div class="stat-label">✅ 已掌握</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:#F59E0B">${reviewedToday}</div>
+      <div class="stat-label">⚡ 今日复习</div>
+    </div>
+  `;
+  drawEbbinghaus();
+}
+
+function drawEbbinghaus() {
+  const canvas = document.getElementById('ebCanvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+  canvas.height = 160 * window.devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  const W = canvas.offsetWidth, H = 160;
+  ctx.clearRect(0,0,W,H);
+
+  // 遗忘曲线：R = e^(-t/S)，S≈1 (simplified)
+  const pad = {l:32, r:16, t:10, b:28};
+  const w = W - pad.l - pad.r;
+  const h = H - pad.t - pad.b;
+  const maxDays = 31;
+
+  // 轴
+  ctx.strokeStyle = '#E8E8F0';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t+h); ctx.lineTo(pad.l+w, pad.t+h); ctx.stroke();
+  // Y轴标签
+  ctx.fillStyle = '#bbb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+  for (let i=0; i<=100; i+=25) {
+    const y = pad.t + h - (i/100)*h;
+    ctx.fillText(i+'%', pad.l-4, y+3);
+    ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l+w, y); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // 遗忘曲线（蓝色渐变）
+  const grad = ctx.createLinearGradient(pad.l, 0, pad.l+w, 0);
+  grad.addColorStop(0, '#6C63FF'); grad.addColorStop(1, '#43C6AC');
+  ctx.strokeStyle = grad; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let day=0; day<=maxDays; day+=0.2) {
+    const retention = Math.exp(-day / 4) * 100;
+    const x = pad.l + (day/maxDays)*w;
+    const y = pad.t + h - (retention/100)*h;
+    if (day===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // 复习时间节点（红点）
+  const reviewDays = [1,3,7,14,30];
+  const labels = ['1天','3天','7天','14天','30天'];
+  ctx.fillStyle = '#FF6584';
+  reviewDays.forEach((d,i) => {
+    const retention = Math.exp(-d/4)*100;
+    const x = pad.l + (d/maxDays)*w;
+    const y = pad.t + h - (retention/100)*h;
+    ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#FF6584'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(labels[i], x, y-8);
+    ctx.fillStyle = '#FF6584';
+  });
+
+  // X轴标签
+  ctx.fillStyle = '#bbb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+  [0,7,14,21,30].forEach(d => {
+    const x = pad.l + (d/maxDays)*w;
+    ctx.fillText(d+'d', x, pad.t+h+14);
+  });
+}
+
+// ============================================================
+// 顶部统计
+// ============================================================
+function updateTopStats() {
+  const due = words.filter(w => isDue(w) || isNew(w)).length;
+  document.getElementById('topStats').textContent = `${words.length} 个单词 · ${due} 个待复习`;
+}
+
+// ============================================================
+// 导出 / 导入
+// ============================================================
+function exportData() {
+  const json = JSON.stringify(words, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `vocab_${new Date().toISOString().split('T')[0]}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('💾 已导出单词本');
+}
+function importData() { document.getElementById('importFile').click(); }
+function handleImport(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) throw new Error();
+      const merged = [...words];
+      let added = 0;
+      imported.forEach(w => {
+        if (!merged.find(x => x.word === w.word)) { merged.push(w); added++; }
+      });
+      words = merged; saveData(words);
+      showToast(`✅ 导入完成，新增 ${added} 个单词`);
+      renderList();
+    } catch(err) { showToast('❌ 导入失败，请检查文件格式'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+updateTopStats();
+renderList();
+// 进入单词本时渲染
+window.addEventListener('DOMContentLoaded', () => { renderList(); });
+</script>
+</body>
+</html>
